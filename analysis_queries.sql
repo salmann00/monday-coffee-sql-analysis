@@ -68,17 +68,29 @@ ORDER BY unique_customer DESC;
 -- Q6 Top Selling Products by City
 -- What are the top 3 selling products in each city based on sales volume?
 
-SELECT ci.city_name, p.product_name, count(s.sales_id) as total_sales,
-DENSE_RANK() OVER(PARTITION BY ci.city_name ORDER BY  count(s.sales_id) DESC) as ranking
-FROM sales s 
-JOIN customers c
-ON c.customer_id = s.customer_id
-JOIN products p
-	ON p.product_id=s.product_id
+WITH product_sales AS (
+    SELECT
+        ci.city_name,
+        p.product_name,
+        COUNT(s.sales_id) AS total_sales,
+        DENSE_RANK() OVER (
+            PARTITION BY ci.city_name
+            ORDER BY COUNT(s.sales_id) DESC
+        ) AS ranking
+    FROM sales s
+    JOIN customers c
+        ON c.customer_id = s.customer_id
+    JOIN products p
+        ON p.product_id = s.product_id
     JOIN city ci
-    ON c.city_id=ci.city_id 
+        ON c.city_id = ci.city_id
     GROUP BY ci.city_name, p.product_name
-    LIMIT 3;
+)
+
+SELECT *
+FROM product_sales
+WHERE ranking <= 3
+ORDER BY city_name, ranking;
 
 -- Q7 Customer Segmentation by City
 -- How many unique customers are there in each city who have purchased coffee products?
